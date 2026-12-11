@@ -16,7 +16,7 @@ require __DIR__ . '/layout_inicio.php';
 
 <div class="alerta detraccion-aviso" role="status">
     <strong>Transporte: 4 % desde S/ 400 sobre el mayor entre la factura en soles y el valor referencial.</strong>
-    Ingresa el valor referencial cuando corresponda y selecciona el redondeo según las indicaciones de la contadora. El caso con chofer adicional aún está pendiente de confirmación.
+    Ingresa el valor referencial cuando corresponda. La detracción en soles se redondea al sol entero más cercano.
     Para S/ 400 exactos, ten en cuenta que la <a href="https://orientacion.sunat.gob.pe/detracciones-en-el-transporte-de-bienes-por-via-terrestre" target="_blank" rel="noopener noreferrer">SUNAT indica un importe mayor a S/ 400</a>; verifica antes de realizar el depósito.
 </div>
 
@@ -50,18 +50,9 @@ require __DIR__ . '/layout_inicio.php';
         <label>Tipo de cambio venta
             <input type="number" name="tipo_cambio" id="detraccion-tipo-cambio" min="0.001" max="9999.999" step="0.001" inputmode="decimal" placeholder="0.000">
         </label>
-        <label>¿Incluye chofer adicional?
-            <select name="chofer" id="detraccion-chofer" required>
-                <option value="">Seleccionar</option>
-                <option value="no">No</option>
-                <option value="si">Sí (regla pendiente)</option>
-            </select>
-        </label>
         <label>Redondeo de la detracción en soles
-            <select name="redondeo" id="detraccion-redondeo" required>
-                <option value="">Seleccionar</option>
+            <select name="redondeo" id="detraccion-redondeo">
                 <option value="entero">Sol entero más cercano</option>
-                <option value="centimos">Dos decimales</option>
             </select>
         </label>
     </div>
@@ -103,8 +94,6 @@ require __DIR__ . '/layout_inicio.php';
         const importe = document.getElementById('detraccion-importe');
         const referencial = document.getElementById('detraccion-referencial');
         const tipoCambio = document.getElementById('detraccion-tipo-cambio');
-        const chofer = document.getElementById('detraccion-chofer');
-        const redondeo = document.getElementById('detraccion-redondeo');
         const mensaje = document.getElementById('detraccion-mensaje');
         const facturaResultado = document.getElementById('resultado-factura');
         const baseResultado = document.getElementById('resultado-base');
@@ -158,25 +147,10 @@ require __DIR__ . '/layout_inicio.php';
                 error('Ingresa un tipo de cambio mayor que cero, con hasta tres decimales.');
                 return;
             }
-            if (!chofer.value) {
-                error('Indica si el servicio incluye chofer adicional.');
-                return;
-            }
-            if (chofer.value === 'si') {
-                error('El cálculo con chofer adicional está pendiente de confirmación por la contadora.');
-                return;
-            }
-            if (!redondeo.value) {
-                error('Selecciona cómo redondear la detracción en soles.');
-                return;
-            }
-
             const facturaSoles = moneda.value === 'USD' ? dividirRedondeado(importeCentimos * cambio, 1000n) : importeCentimos;
             const baseSoles = valorReferencial !== null && valorReferencial > facturaSoles ? valorReferencial : facturaSoles;
             const aplica = baseSoles >= 40000n;
-            const detraccionSoles = !aplica ? 0n : redondeo.value === 'entero'
-                ? dividirRedondeado(baseSoles * 4n, 10000n) * 100n
-                : dividirRedondeado(baseSoles * 4n, 100n);
+            const detraccionSoles = !aplica ? 0n : dividirRedondeado(baseSoles * 4n, 10000n) * 100n;
             const detraccionDolares = cambio === null ? null : dividirRedondeado(detraccionSoles * 1000n, cambio);
             const neto = moneda.value === 'USD' ? importeCentimos - detraccionDolares : importeCentimos - detraccionSoles;
 
