@@ -1,4 +1,4 @@
-<div class="tabla-wrap sueldo-tabla-wrap">
+<div class="tabla-wrap sueldo-tabla-wrap" tabindex="0" role="region" aria-label="Tabla de registros de sueldo">
     <table class="sueldo-tabla">
         <thead>
             <tr>

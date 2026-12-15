@@ -185,6 +185,10 @@ tr:hover td { background: #f8fafc; }
 .sueldo-tabla { min-width: 1800px; }
 .sueldo-tabla th, .sueldo-tabla td { white-space: nowrap; }
 .sueldo-tabla td:nth-child(2), .sueldo-tabla td:nth-child(3), .sueldo-tabla td:nth-child(4) { white-space: normal; min-width: 140px; }
+@media (min-width: 801px) {
+    .sueldo-tabla-wrap { max-height: 70vh; overflow: auto; }
+    .sueldo-tabla thead th { position: sticky; top: 0; z-index: 1; background: #006d88; color: #fff; }
+}
 .activos-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-bottom: 16px; }
 .activos-titulo { flex: 1 1 300px; text-align: center; }
 .activos-cabecera h2 { margin-bottom: 0; }
