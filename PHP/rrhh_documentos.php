@@ -402,7 +402,7 @@ require __DIR__ . '/layout_inicio.php';
                 <?php /* Acciones: ver, descargar y eliminar (con permiso y confirmación) */ ?>
                 <div class="documento-acciones">
                 <a class="btn" href="ver_documento.php?d=<?= (int)$d['id'] ?>" target="_blank" rel="noopener">Ver</a>
-                <a class="btn btn-sec" href="ver_documento.php?d=<?= (int)$d['id'] ?>&descargar=1">Descargar</a>
+                <a class="btn btn-sec documento-descargar" href="ver_documento.php?d=<?= (int)$d['id'] ?>&descargar=1">Descargar</a>
                 <?php if ($puedeEliminar): ?>
                 <form method="POST" class="form-inline" onsubmit="return confirm('¿Eliminar este documento?');">
                     <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
@@ -418,6 +418,12 @@ require __DIR__ . '/layout_inicio.php';
         <?php endforeach; ?>
     </table>
 </div>
+<div id="documento-descarga-estado" class="documento-descarga-estado" role="status" aria-live="polite" aria-atomic="true" hidden>
+    <span class="documento-descarga-spinner" aria-hidden="true"></span>
+    <span class="documento-descarga-mensaje">Un momento, estamos preparando tu documento. Gracias por esperar.</span>
+    <button type="button" class="documento-descarga-cerrar" hidden>Cerrar</button>
+</div>
+<script src="../JS/rrhh-document-download.js?v=<?= filemtime(dirname(__DIR__) . '/JS/rrhh-document-download.js') ?>"></script>
 
 <?php if ($puedeSubir): ?>
 <?php foreach ($docs as $d): ?>
