@@ -1,3 +1,8 @@
+    <div id="descarga-estado" class="descarga-estado" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <span class="descarga-spinner" aria-hidden="true"></span>
+        <span class="descarga-mensaje">Un momento, estamos preparando tu archivo. Gracias por esperar.</span>
+        <button type="button" class="descarga-cerrar" hidden>Cerrar</button>
+    </div>
     <?php /* Cierre del layout: termina el contenido principal, el contenedor y el documento HTML */ ?>
     </main>
 </div>
@@ -45,5 +50,6 @@
         });
     })();
 </script>
+<script src="../JS/descarga-archivo.js?v=<?= filemtime(dirname(__DIR__) . '/JS/descarga-archivo.js') ?>"></script>
 </body>
 </html>

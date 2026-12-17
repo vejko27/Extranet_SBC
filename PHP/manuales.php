@@ -63,7 +63,7 @@ if (!isset($_GET['m'])):
                             <span class="manuales-campo-titulo">Descripción</span>
                             <p><?= htmlspecialchars($descripcionManual, ENT_QUOTES, 'UTF-8') ?></p>
                         </div>
-                        <a class="btn manuales-descargar" href="<?= htmlspecialchars($urlPdf, ENT_QUOTES, 'UTF-8') ?>?f=<?= urlencode($id) ?>&amp;descargar=1" aria-label="Descargar PDF: <?= htmlspecialchars($tituloManual, ENT_QUOTES, 'UTF-8') ?>">Descargar PDF</a>
+                        <a class="btn manuales-descargar js-descarga" href="<?= htmlspecialchars($urlPdf, ENT_QUOTES, 'UTF-8') ?>?f=<?= urlencode($id) ?>&amp;descargar=1" aria-label="Descargar PDF: <?= htmlspecialchars($tituloManual, ENT_QUOTES, 'UTF-8') ?>">Descargar PDF</a>
                     <?php endif; ?>
                 </article>
             <?php endforeach; ?>

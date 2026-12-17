@@ -195,8 +195,8 @@ require __DIR__ . '/layout_inicio.php';
             <tr>
                 <td data-label="Fecha"><?= lavadoEscapar(date('d/m/Y', strtotime($fila['fecha_mantenimiento']))) ?></td>
                 <td data-label="Observaciones"><div class="flota-observaciones"><?= lavadoEscapar($fila['observaciones']) ?></div></td>
-                <td data-label="PDF"><?php if ($fila['tiene_pdf']): ?><a href="lavado_factura.php?id=<?= (int)$fila['id'] ?>&amp;tipo=pdf&amp;origen=mantenimientos">Descargar PDF</a><?php else: ?>Sin adjuntar<?php endif; ?></td>
-                <td data-label="XML"><?php if ($fila['tiene_xml']): ?><a href="lavado_factura.php?id=<?= (int)$fila['id'] ?>&amp;tipo=xml&amp;origen=mantenimientos">Descargar XML</a><?php else: ?>Sin adjuntar<?php endif; ?></td>
+                <td data-label="PDF"><?php if ($fila['tiene_pdf']): ?><a class="js-descarga" href="lavado_factura.php?id=<?= (int)$fila['id'] ?>&amp;tipo=pdf&amp;origen=mantenimientos">Descargar PDF</a><?php else: ?>Sin adjuntar<?php endif; ?></td>
+                <td data-label="XML"><?php if ($fila['tiene_xml']): ?><a class="js-descarga" href="lavado_factura.php?id=<?= (int)$fila['id'] ?>&amp;tipo=xml&amp;origen=mantenimientos">Descargar XML</a><?php else: ?>Sin adjuntar<?php endif; ?></td>
                 <td data-label="Acciones" class="celda-acciones">
                     <?php if ($puedeEditar): ?><a class="btn btn-sec" href="mantenimiento_tractos.php?tracto=<?= $tractoId ?>&amp;editar=<?= (int)$fila['id'] ?>#formulario-mantenimiento">Editar o adjuntar</a><?php endif; ?>
                     <?php if ($puedeEliminar): ?>

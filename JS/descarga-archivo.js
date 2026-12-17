@@ -1,11 +1,11 @@
 (() => {
-    const enlaces = document.querySelectorAll(".documento-descargar");
-    const estado = document.getElementById("documento-descarga-estado");
+    const enlaces = document.querySelectorAll(".js-descarga");
+    const estado = document.getElementById("descarga-estado");
     if (!enlaces.length || !estado || typeof window.fetch !== "function" || !window.URL || typeof window.URL.createObjectURL !== "function") return;
 
-    const mensaje = estado.querySelector(".documento-descarga-mensaje");
-    const spinner = estado.querySelector(".documento-descarga-spinner");
-    const cerrar = estado.querySelector(".documento-descarga-cerrar");
+    const mensaje = estado.querySelector(".descarga-mensaje");
+    const spinner = estado.querySelector(".descarga-spinner");
+    const cerrar = estado.querySelector(".descarga-cerrar");
     let pendientes = 0;
     let fallo = false;
     let temporizador = null;
@@ -22,7 +22,7 @@
                 fallo = false;
                 estado.hidden = true;
                 estado.setAttribute("role", "status");
-                mensaje.textContent = "Un momento, estamos preparando tu documento. Gracias por esperar.";
+                mensaje.textContent = "Un momento, estamos preparando tu archivo. Gracias por esperar.";
                 spinner.hidden = false;
                 cerrar.hidden = true;
                 temporizador = window.setTimeout(() => { estado.hidden = false; }, 250);
@@ -32,19 +32,18 @@
 
             window.fetch(enlace.href, {
                 credentials: "same-origin",
-                headers: { Accept: "application/pdf, image/jpeg, image/png" }
+                headers: { Accept: "*/*" }
             })
                 .then((respuesta) => {
                     if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
-                    const tipo = (respuesta.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
-                    if (!["application/pdf", "image/jpeg", "image/png"].includes(tipo)) {
-                        throw new Error("Tipo de documento inesperado: " + tipo);
-                    }
-                    return respuesta.blob().then((archivo) => ({ respuesta, archivo }));
-                })
-                .then(({ respuesta, archivo }) => {
-                    if (!archivo.size) throw new Error("El documento recibido está vacío.");
                     const disposicion = respuesta.headers.get("Content-Disposition") || "";
+                    if (!/\battachment\b/i.test(disposicion)) {
+                        throw new Error("La respuesta no corresponde a un archivo descargable.");
+                    }
+                    return respuesta.blob().then((archivo) => ({ disposicion, archivo }));
+                })
+                .then(({ disposicion, archivo }) => {
+                    if (!archivo.size) throw new Error("El archivo recibido está vacío.");
                     const coincidencia = disposicion.match(/filename="([^"]+)"/i);
                     const descarga = document.createElement("a");
                     const url = window.URL.createObjectURL(archivo);
@@ -58,7 +57,7 @@
                     finalizar(enlace, null);
                 })
                 .catch((error) => {
-                    console.error("No se pudo descargar el documento:", error);
+                    console.error("No se pudo descargar el archivo:", error);
                     finalizar(enlace, error);
                 });
         });
@@ -71,7 +70,7 @@
             fallo = true;
             estado.hidden = false;
             estado.setAttribute("role", "alert");
-            mensaje.textContent = "No pudimos descargar el documento. Comprueba tu conexión e inténtalo de nuevo.";
+            mensaje.textContent = "No pudimos descargar el archivo. Comprueba tu conexión e inténtalo de nuevo.";
             spinner.hidden = true;
             cerrar.hidden = false;
         }

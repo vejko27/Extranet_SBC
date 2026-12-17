@@ -184,8 +184,8 @@ require __DIR__ . '/layout_inicio.php';
             <?php foreach ($historial as $fila): ?>
             <tr>
                 <td data-label="Fecha de lavado"><?= lavadoEscapar(date('d/m/Y', strtotime($fila['fecha_lavado']))) ?></td>
-                <td data-label="PDF"><?php if ($fila['tiene_pdf']): ?><a href="lavado_factura.php?id=<?= (int)$fila['id'] ?>&amp;tipo=pdf">Descargar PDF</a><?php else: ?>Sin adjuntar<?php endif; ?></td>
-                <td data-label="XML"><?php if ($fila['tiene_xml']): ?><a href="lavado_factura.php?id=<?= (int)$fila['id'] ?>&amp;tipo=xml">Descargar XML</a><?php else: ?>Sin adjuntar<?php endif; ?></td>
+                <td data-label="PDF"><?php if ($fila['tiene_pdf']): ?><a class="js-descarga" href="lavado_factura.php?id=<?= (int)$fila['id'] ?>&amp;tipo=pdf">Descargar PDF</a><?php else: ?>Sin adjuntar<?php endif; ?></td>
+                <td data-label="XML"><?php if ($fila['tiene_xml']): ?><a class="js-descarga" href="lavado_factura.php?id=<?= (int)$fila['id'] ?>&amp;tipo=xml">Descargar XML</a><?php else: ?>Sin adjuntar<?php endif; ?></td>
                 <td data-label="Acciones" class="celda-acciones">
                     <?php if ($puedeEditar): ?><a class="btn btn-sec" href="lavados.php?tracto=<?= $tractoId ?>&amp;editar=<?= (int)$fila['id'] ?>#formulario-lavado">Editar o adjuntar</a><?php endif; ?>
                     <?php if ($puedeEliminar): ?>
