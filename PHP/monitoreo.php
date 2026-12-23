@@ -10,6 +10,56 @@ if (!monitoreoAsegurarEstructura($conexion)) {
     http_response_code(503);
     exit('No se pudo preparar el monitoreo. / Monitoring could not be initialized.');
 }
+if (empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+$puedeCerrarSesion = puede('Monitoreo', 'editar');
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!$puedeCerrarSesion) {
+        http_response_code(403);
+        exit('No tienes permiso para cerrar sesiones. / You are not allowed to close sessions.');
+    }
+    if (!hash_equals($_SESSION['csrf'], (string)($_POST['csrf'] ?? ''))) {
+        http_response_code(403);
+        exit('Sesión inválida. Recarga la página. / Invalid session. Reload the page.');
+    }
+    $conexionIdRaw = $_POST['conexion_id'] ?? null;
+    if (!is_string($conexionIdRaw)
+        || !preg_match('/^[1-9]\d{0,17}$/D', $conexionIdRaw)
+        || (float)$conexionIdRaw > PHP_INT_MAX
+    ) {
+        http_response_code(400);
+        exit('La conexión seleccionada no es válida. / The selected connection is invalid.');
+    }
+    $conexionId = (int)$conexionIdRaw;
+    $cerrar = $conexion->prepare(
+        'UPDATE usuario_conexiones
+         SET desconectado_en = CURRENT_TIMESTAMP, ultima_actividad = CURRENT_TIMESTAMP
+         WHERE id = ? AND desconectado_en IS NULL
+         AND ultima_actividad >= CURRENT_TIMESTAMP - INTERVAL 120 MINUTE'
+    );
+    if (!$cerrar) {
+        error_log('Extranet_SBC: no se pudo preparar el cierre remoto: ' . $conexion->error);
+        http_response_code(500);
+        exit('No se pudo cerrar la sesión. / The session could not be closed.');
+    }
+    $cerrar->bind_param('i', $conexionId);
+    if (!$cerrar->execute()) {
+        $detalle = $cerrar->error;
+        $cerrar->close();
+        error_log('Extranet_SBC: no se pudo cerrar la sesión remota: ' . $detalle);
+        http_response_code(500);
+        exit('No se pudo cerrar la sesión. / The session could not be closed.');
+    }
+    $cerrada = $cerrar->affected_rows === 1;
+    $cerrar->close();
+    $_SESSION['monitoreo_mensaje'] = $cerrada
+        ? 'La sesión fue cerrada; el usuario será expulsado en su próxima acción. / The session was closed; the user will be signed out on their next action.'
+        : 'La sesión seleccionada ya estaba cerrada o inactiva. / The selected session was already closed or inactive.';
+    header('Location: monitoreo.php#registro-conexiones');
+    exit;
+}
 
 function monitoreoEscapar($valor): string
 {
@@ -98,6 +148,8 @@ if (!$consultaHistorial->execute()) {
 }
 $historial = $consultaHistorial->get_result()->fetch_all(MYSQLI_ASSOC);
 $consultaHistorial->close();
+$mensaje = $_SESSION['monitoreo_mensaje'] ?? '';
+unset($_SESSION['monitoreo_mensaje']);
 
 require __DIR__ . '/layout_inicio.php';
 ?>
@@ -168,7 +220,7 @@ require __DIR__ . '/layout_inicio.php';
     <?php endif; ?>
 </div>
 
-<div class="card">
+<div class="card" id="registro-conexiones">
     <div class="monitoreo-cabecera-tabla">
         <div>
             <h2>Registro de accesos / Access log</h2>
@@ -176,6 +228,7 @@ require __DIR__ . '/layout_inicio.php';
         </div>
         <a class="btn" href="monitoreo.php">Actualizar / Refresh</a>
     </div>
+    <?php if ($mensaje): ?><div class="alerta ok" role="status"><?= monitoreoEscapar($mensaje) ?></div><?php endif; ?>
     <div class="tabla-wrap">
         <table class="monitoreo-tabla">
             <thead>
@@ -187,11 +240,12 @@ require __DIR__ . '/layout_inicio.php';
                     <th>Última actividad / Last activity</th>
                     <th>Desconectado / Disconnected</th>
                     <th>Estado / Status</th>
+                    <?php if ($puedeCerrarSesion): ?><th>Acciones / Actions</th><?php endif; ?>
                 </tr>
             </thead>
             <tbody>
             <?php if (!$conexiones): ?>
-                <tr><td colspan="7" class="monitoreo-vacio">Aún no hay conexiones registradas. / No connections have been recorded yet.</td></tr>
+                <tr><td colspan="<?= $puedeCerrarSesion ? 8 : 7 ?>" class="monitoreo-vacio">Aún no hay conexiones registradas. / No connections have been recorded yet.</td></tr>
             <?php else: ?>
                 <?php foreach ($conexiones as $registro): ?>
                     <tr>
@@ -210,6 +264,19 @@ require __DIR__ . '/layout_inicio.php';
                                 <span class="monitoreo-estado cerrado">Cerrado / Closed</span>
                             <?php endif; ?>
                         </td>
+                        <?php if ($puedeCerrarSesion): ?>
+                            <td data-label="Acciones / Actions">
+                                <?php if ((int)$registro['conectado'] === 1): ?>
+                                    <form method="post" action="monitoreo.php#registro-conexiones" class="monitoreo-cerrar-form" onsubmit="return confirm('¿Cerrar esta sesión? El usuario perderá el acceso en su próxima acción.\\n\\nClose this session? The user will lose access on their next action.');">
+                                        <input type="hidden" name="csrf" value="<?= monitoreoEscapar($_SESSION['csrf']) ?>">
+                                        <input type="hidden" name="conexion_id" value="<?= (int)$registro['id'] ?>">
+                                        <button type="submit" class="btn-cerrar-sesion">Cerrar sesión / Sign out</button>
+                                    </form>
+                                <?php else: ?>
+                                    <span class="monitoreo-sin-accion">No disponible / Unavailable</span>
+                                <?php endif; ?>
+                            </td>
+                        <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
             <?php endif; ?>

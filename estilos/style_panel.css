@@ -200,6 +200,10 @@ tr:hover td { background: #f8fafc; }
 .monitoreo-estado.inactivo { background: #fef3c7; color: #92400e; }
 .monitoreo-estado.cerrado { background: #e2e8f0; color: #475569; }
 .monitoreo-vacio { padding: 28px; color: #64748b; text-align: center; }
+.monitoreo-cerrar-form { margin: 0; }
+.monitoreo-cerrar-form .btn-cerrar-sesion { padding: 7px 10px; background: #b91c1c; white-space: nowrap; font-size: 12px; }
+.monitoreo-cerrar-form .btn-cerrar-sesion:hover { background: #991b1b; }
+.monitoreo-sin-accion { color: #94a3b8; font-size: 12px; white-space: nowrap; }
 .historial-ingresos { scroll-margin-top: 24px; }
 .historial-ingresos > h2 { margin-bottom: 8px; }
 .historial-ingresos > .subtitulo { margin-bottom: 18px; }
