@@ -42,12 +42,12 @@ function errorBoletas(mysqli $conexion, string $operacion, bool $esPost): void
         responderBoletas(500, 'No se pudo guardar el cambio. Inténtalo nuevamente.');
     }
     http_response_code(500);
-    exit('No se pudo cargar el checklist de boletas. Contacte al administrador.');
+    exit('No se pudo cargar la lista de control de boletas. Contacte al administrador.');
 }
 
 if ($esPost) {
     if (!$puedeEditar) {
-        responderBoletas(403, 'No tienes permiso para modificar el checklist.');
+        responderBoletas(403, 'No tienes permiso para modificar la lista de control.');
     }
     if (!isset($_POST['csrf']) || !is_string($_POST['csrf']) || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
         responderBoletas(403, 'Sesión inválida. Recarga la página.');
@@ -71,7 +71,7 @@ if ($esPost) {
     if (!is_string($personalRaw) || !preg_match('/^[1-9]\d{0,9}$/D', $personalRaw)
         || (float)$personalRaw > 2147483647 || !is_string($periodo) || !isset($periodos[$periodo])
         || !is_string($estado) || !isset($estados[$estado])) {
-        responderBoletas(400, 'Los datos del checklist no son válidos.');
+        responderBoletas(400, 'Los datos de la lista de control no son válidos.');
     }
     $personalId = (int)$personalRaw;
 }
@@ -153,7 +153,7 @@ while ($fila = $resultado->fetch_assoc()) {
     }
     if ($fila['periodo'] !== null) {
         if (!isset($periodos[$fila['periodo']]) || !isset($estados[$fila['estado_boleta']])) {
-            errorBoletas($conexion, 'datos de checklist inválidos', false);
+            errorBoletas($conexion, 'datos de lista de control inválidos', false);
         }
         $trabajadores[$id]['periodos'][$fila['periodo']] = $fila['estado_boleta'];
     }
@@ -166,7 +166,7 @@ require __DIR__ . '/layout_inicio.php';
     <img class="logo-marca" src="../logo/SBC_TRANSPORT.jpg" alt="SMART Transporte de Carga Pesada">
     <div>
         <h1>Entrega de boletas</h1>
-        <p class="subtitulo">Checklist anual de entrega al personal.</p>
+        <p class="subtitulo">Lista de control anual de entrega al personal.</p>
     </div>
 </div>
 
@@ -183,9 +183,9 @@ require __DIR__ . '/layout_inicio.php';
     </div>
     <p class="boletas-ayuda">Selecciona el estado de cada entrega. El total cuenta únicamente las boletas entregadas. El estado del trabajador corresponde a su situación actual en Personal.</p>
     <?php if (!$puedeEditar): ?>
-        <p class="alerta">Solo tienes permiso de consulta; se requiere el permiso Editar de Recursos Humanos para modificar el checklist.</p>
+        <p class="alerta">Solo tienes permiso de consulta; se requiere el permiso Editar de Recursos Humanos para modificar la lista de control.</p>
     <?php else: ?>
-        <noscript><p class="alerta err">Activa JavaScript para guardar cambios en el checklist.</p></noscript>
+        <noscript><p class="alerta err">Activa JavaScript para guardar cambios en la lista de control.</p></noscript>
     <?php endif; ?>
     <p id="boletas-mensaje" class="boletas-mensaje" role="status" aria-live="polite"></p>
     <div class="tabla-wrap boletas-tabla-wrap">

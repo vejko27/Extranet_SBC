@@ -145,7 +145,7 @@ function proveedores_desde_excel(string $bin): array
     $encabezados = [
         'RAZON SOCIAL' => 'razon_social', 'RUC' => 'ruc', 'TIPO' => 'tipo', 'CERTIFICADO' => 'certificado',
         'MES' => 'mes', 'ACUERDO DE SEGURIDAD' => 'acuerdo_seguridad', 'DDJJ' => 'ddjj',
-        'FILTROS APLICADOS' => 'filtros_aplicados', 'STATUS' => 'status', 'REGISTRADO EN EL SISTEMA' => 'registrado_sistema',
+        'FILTROS APLICADOS' => 'filtros_aplicados', 'ESTADO' => 'status', 'STATUS' => 'status', 'REGISTRADO EN EL SISTEMA' => 'registrado_sistema',
     ];
 
     // Busca la fila de encabezados (la que tiene RAZÓN SOCIAL y RUC) y mapea cada columna
@@ -189,7 +189,7 @@ function proveedores_desde_excel(string $bin): array
             continue;
         }
 
-        // Mes (SEP se acepta como SET) y valores SI/NO/NO APLICA, status y registrado (null = inválido)
+        // Mes (SEP se acepta como SET) y valores SI/NO/NO APLICA, estado y registrado (null = inválido)
         $mes = substr(prov_norm($g('mes')), 0, 3);
         $mes = $mes === 'SEP' ? 'SET' : $mes;
         $tri = function ($campo) use ($g) {
@@ -219,7 +219,7 @@ function proveedores_desde_excel(string $bin): array
         } elseif (!in_array($mes, $meses, true)) {
             $problema = 'mes no válido';
         } elseif (in_array(null, [$p['acuerdo_seguridad'], $p['ddjj'], $p['filtros_aplicados'], $p['status'], $p['registrado_sistema']], true)) {
-            $problema = 'valor no válido en SI/NO/NO APLICA, status o registrado';
+            $problema = 'valor no válido en SI/NO/NO APLICA, estado o registrado';
         }
         if ($problema) {
             $errores[] = "Fila $n: $problema";

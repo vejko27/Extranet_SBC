@@ -84,12 +84,12 @@ $formatoActivo = $paginaActiva === 'formatos_procedimientos' && isset($_GET['m']
                 <a href="admin_formatos_procedimientos.php" data-short="AF" title="Administrar formatos de procedimientos internos" class="<?= $paginaActiva === 'admin_formatos_procedimientos' ? 'activo' : '' ?>">Administrar formatos de procedimientos internos</a>
             <?php endif; ?>
             <?php if ($veProveedores): ?>
-                <button type="button" class="grupo-titulo grupo-toggle<?= $proveedoresActivo ? ' activo' : '' ?>" id="toggle-proveedores" data-short="P" title="Proveedores / Suppliers" aria-expanded="true" aria-controls="submenu-proveedores">
-                    <span class="grupo-nombre">Proveedores / Suppliers</span><span class="flecha" aria-hidden="true">▾</span>
+                <button type="button" class="grupo-titulo grupo-toggle<?= $proveedoresActivo ? ' activo' : '' ?>" id="toggle-proveedores" data-short="P" title="Proveedores" aria-expanded="true" aria-controls="submenu-proveedores">
+                    <span class="grupo-nombre">Proveedores</span><span class="flecha" aria-hidden="true">▾</span>
                 </button>
                 <div class="submenu" id="submenu-proveedores">
-                    <a href="proveedores.php#dashboard-proveedores" class="sub<?= $proveedoresActivo ? ' activo' : '' ?>">Dashboard</a>
-                    <a href="proveedores.php#listado-proveedores" class="sub">Listado / Supplier list</a>
+                    <a href="proveedores.php#dashboard-proveedores" class="sub<?= $proveedoresActivo ? ' activo' : '' ?>">Panel</a>
+                    <a href="proveedores.php#listado-proveedores" class="sub">Listado</a>
                 </div>
                 <script>
                 (function () {
@@ -131,11 +131,11 @@ $formatoActivo = $paginaActiva === 'formatos_procedimientos' && isset($_GET['m']
                 </script>
             <?php endif; ?>
             <?php if ($veMonitoreo): ?>
-                <button type="button" class="grupo-titulo grupo-toggle<?= $sistemasActivo ? ' activo' : '' ?>" id="toggle-sistemas" data-short="SI" title="Sistemas / Systems" aria-expanded="true" aria-controls="submenu-sistemas">
-                    <span class="grupo-nombre">Sistemas / Systems</span><span class="flecha" aria-hidden="true">▾</span>
+                <button type="button" class="grupo-titulo grupo-toggle<?= $sistemasActivo ? ' activo' : '' ?>" id="toggle-sistemas" data-short="SI" title="Sistemas" aria-expanded="true" aria-controls="submenu-sistemas">
+                    <span class="grupo-nombre">Sistemas</span><span class="flecha" aria-hidden="true">▾</span>
                 </button>
                 <div class="submenu" id="submenu-sistemas">
-                    <a href="monitoreo.php" class="sub<?= $paginaActiva === 'monitoreo' ? ' activo' : '' ?>">Monitoreo / Monitoring</a>
+                    <a href="monitoreo.php" class="sub<?= $paginaActiva === 'monitoreo' ? ' activo' : '' ?>">Monitoreo</a>
                 </div>
                 <script>
                 (function () {
