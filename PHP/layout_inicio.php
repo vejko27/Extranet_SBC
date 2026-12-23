@@ -24,6 +24,7 @@ $veMonitoreo = puede('Monitoreo', 'ver');
 $veFlota = $veTractos || $veCarretas;
 $flotaActiva = in_array($paginaActiva, ['flota_inicio', 'tractos', 'carretas', 'lavados', 'mantenimiento_tractos', 'programacion_flota'], true);
 $activosActivo = in_array($paginaActiva, ['activos_muebles', 'activos_computo', 'activos_diversos', 'activos_monitores'], true);
+$proveedoresActivo = $paginaActiva === 'proveedores';
 $rrhhActivo = in_array($paginaActiva, ['rrhh', 'rrhh_contratos', 'rrhh_documentos_vencidos', 'rrhh_boletas'], true);
 $sueldoActivo = in_array($paginaActiva, ['sueldo', 'sueldo_mantenimiento'], true);
 $sistemasActivo = $paginaActiva === 'monitoreo';
@@ -83,7 +84,26 @@ $formatoActivo = $paginaActiva === 'formatos_procedimientos' && isset($_GET['m']
                 <a href="admin_formatos_procedimientos.php" data-short="AF" title="Administrar formatos de procedimientos internos" class="<?= $paginaActiva === 'admin_formatos_procedimientos' ? 'activo' : '' ?>">Administrar formatos de procedimientos internos</a>
             <?php endif; ?>
             <?php if ($veProveedores): ?>
-                <a href="proveedores.php" data-short="P" title="Proveedores" class="<?= $paginaActiva === 'proveedores' ? 'activo' : '' ?>">Proveedores</a>
+                <button type="button" class="grupo-titulo grupo-toggle<?= $proveedoresActivo ? ' activo' : '' ?>" id="toggle-proveedores" data-short="P" title="Proveedores / Suppliers" aria-expanded="true" aria-controls="submenu-proveedores">
+                    <span class="grupo-nombre">Proveedores / Suppliers</span><span class="flecha" aria-hidden="true">▾</span>
+                </button>
+                <div class="submenu" id="submenu-proveedores">
+                    <a href="proveedores.php#dashboard-proveedores" class="sub<?= $proveedoresActivo ? ' activo' : '' ?>">Dashboard</a>
+                    <a href="proveedores.php#listado-proveedores" class="sub">Listado / Supplier list</a>
+                </div>
+                <script>
+                (function () {
+                    var b = document.getElementById('toggle-proveedores'), s = document.getElementById('submenu-proveedores');
+                    function set(abierto) {
+                        b.setAttribute('aria-expanded', abierto);
+                        s.hidden = !abierto;
+                        try { localStorage.setItem('menuProveedores', abierto ? '1' : '0'); } catch (e) {}
+                    }
+                    var g = null; try { g = localStorage.getItem('menuProveedores'); } catch (e) {}
+                    set(g !== '0' || <?= $proveedoresActivo ? 'true' : 'false' ?>);
+                    b.addEventListener('click', function () { set(b.getAttribute('aria-expanded') !== 'true'); });
+                })();
+                </script>
             <?php endif; ?>
             <?php if ($veDetraccion): ?>
                 <a href="calculo_detraccion.php" data-short="CD" title="Cálculo de detracción" class="<?= $paginaActiva === 'calculo_detraccion' ? 'activo' : '' ?>">Cálculo de detracción</a>

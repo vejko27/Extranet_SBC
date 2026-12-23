@@ -259,21 +259,100 @@ $anios[] = (int)date('Y');
 $anios[] = $anio;
 $anios = array_unique($anios);
 rsort($anios);
-// Consulta de los proveedores del año y cálculo de totales/porcentaje de homologados
+// Consulta de los proveedores del año y filtros aplicados al dashboard y al listado
 $st = $conexion->prepare("SELECT * FROM proveedores WHERE YEAR(creado) = ? ORDER BY id");
 $st->bind_param('i', $anio);
 $st->execute();
-$filas = $st->get_result()->fetch_all(MYSQLI_ASSOC);
-$total = count($filas);
+$filasAnio = $st->get_result()->fetch_all(MYSQLI_ASSOC);
+$tiposDisponibles = array_values(array_unique(array_filter(array_column($filasAnio, 'tipo'))));
+sort($tiposDisponibles, SORT_NATURAL | SORT_FLAG_CASE);
 $buscar = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 100);
+$filtroMes = (string)($_GET['mes'] ?? '');
+$filtroTipo = mb_substr(trim((string)($_GET['tipo'] ?? '')), 0, 40);
+$filtroEstado = (string)($_GET['estado'] ?? '');
+$filtroAtencion = (string)($_GET['atencion'] ?? '') === '1';
+$filtroDocumento = (string)($_GET['documento'] ?? '');
+if (!in_array($filtroMes, $MESES, true)) $filtroMes = '';
+if (!in_array($filtroTipo, $tiposDisponibles, true)) $filtroTipo = '';
+if (!in_array($filtroEstado, $STATUS, true)) $filtroEstado = '';
+if (!in_array($filtroDocumento, ['acuerdo_seguridad', 'ddjj', 'filtros_aplicados', 'registrado_sistema'], true)) $filtroDocumento = '';
+if ($buscar !== '' && mb_strlen($buscar) > 100) $buscar = mb_substr($buscar, 0, 100);
 $_SESSION['q_prov'] = $buscar;
+$filas = array_values(array_filter($filasAnio, function ($p) use ($filtroMes, $filtroTipo, $filtroEstado, $buscar, $filtroAtencion, $filtroDocumento) {
+    if ($filtroMes !== '' && $p['mes'] !== $filtroMes) return false;
+    if ($filtroTipo !== '' && $p['tipo'] !== $filtroTipo) return false;
+    if ($filtroEstado !== '' && $p['status'] !== $filtroEstado) return false;
+    if ($filtroDocumento !== '') {
+        $valoresCumplidos = $filtroDocumento === 'registrado_sistema' ? ['SI'] : ['SI', 'NO APLICA'];
+        if (!in_array($p[$filtroDocumento], $valoresCumplidos, true)) return false;
+    }
+    if ($filtroAtencion && $p['status'] === 'HOMOLOGADO'
+        && in_array($p['acuerdo_seguridad'], ['SI', 'NO APLICA'], true)
+        && in_array($p['ddjj'], ['SI', 'NO APLICA'], true)
+        && in_array($p['filtros_aplicados'], ['SI', 'NO APLICA'], true)
+        && $p['registrado_sistema'] === 'SI') return false;
+    if ($buscar !== '') {
+        $busqueda = mb_strtolower($buscar);
+        $contenido = mb_strtolower($p['razon_social'] . ' ' . $p['ruc'] . ' ' . $p['tipo']);
+        if (mb_strpos($contenido, $busqueda) === false) return false;
+    }
+    return true;
+}));
+$total = count($filas);
 $homologados = count(array_filter($filas, fn($p) => $p['status'] === 'HOMOLOGADO'));
+$pendientes = $total - $homologados;
 $porcentaje = $total ? (int)round($homologados * 100 / $total) : 0;
-// El filtrado de la búsqueda se hace en el navegador (JS) mientras se escribe
 $visibles = $filas;
+$camposDocumentales = [
+    'acuerdo_seguridad' => 'Acuerdo de seguridad / Safety agreement',
+    'ddjj' => 'DDJJ / Sworn declaration',
+    'filtros_aplicados' => 'Filtros aplicados / Screening completed',
+    'registrado_sistema' => 'Registro en sistema / System registration',
+];
+$documentacion = [];
+foreach ($camposDocumentales as $campo => $etiqueta) {
+    $valoresCumplidos = $campo === 'registrado_sistema' ? ['SI'] : ['SI', 'NO APLICA'];
+    $cumplidos = count(array_filter($filas, fn($p) => in_array($p[$campo], $valoresCumplidos, true)));
+    $documentacion[] = [
+        'campo' => $campo,
+        'etiqueta' => $etiqueta,
+        'porcentaje' => $total ? (int)round($cumplidos * 100 / $total) : 0,
+    ];
+}
+$tipos = array_count_values(array_column($filas, 'tipo'));
+arsort($tipos, SORT_NUMERIC);
+$maxTipo = max(array_values($tipos) ?: [1]);
+$evolucion = array_fill_keys(array_slice($MESES, 1), 0);
+foreach ($filas as $p) {
+    if (isset($evolucion[$p['mes']])) $evolucion[$p['mes']]++;
+}
+$maxMes = max(array_values($evolucion) ?: [1]);
+$atencion = array_values(array_filter($filas, function ($p) {
+    return $p['status'] !== 'HOMOLOGADO'
+        || !in_array($p['acuerdo_seguridad'], ['SI', 'NO APLICA'], true)
+        || !in_array($p['ddjj'], ['SI', 'NO APLICA'], true)
+        || !in_array($p['filtros_aplicados'], ['SI', 'NO APLICA'], true)
+        || $p['registrado_sistema'] !== 'SI';
+}));
+$incompletos = count($atencion);
+$hayFiltros = $filtroMes !== '' || $filtroTipo !== '' || $filtroEstado !== '' || $buscar !== '' || $filtroAtencion || $filtroDocumento !== '';
 // Fecha mostrada y bandera para mostrar la columna de acciones
 $fecha = date('d/m/Y');
 $puedeModificar = $puedeEditar || $puedeEliminar;
+
+function enlaceProveedoresDashboard(int $anio, array $cambios = []): string
+{
+    $params = $_GET;
+    $params['anio'] = $anio;
+    foreach ($cambios as $clave => $valor) {
+        if ($valor === '' || $valor === null) {
+            unset($params[$clave]);
+        } else {
+            $params[$clave] = $valor;
+        }
+    }
+    return 'proveedores.php?' . http_build_query($params) . '#listado-proveedores';
+}
 
 // Devuelve la clase CSS (badge) según el valor
 function clase($v) {
@@ -315,49 +394,180 @@ function celdaSelect($etiqueta, $campo, $opts, $p, $editable) {
 require __DIR__ . '/layout_inicio.php';
 ?>
 
-<?php /* Título, fecha y porcentaje de homologados */ ?>
+<?php /* Dashboard de homologación */ ?>
+<section id="dashboard-proveedores" class="prov-dashboard">
 <div class="prov-cabecera">
     <div class="prov-identidad">
         <img class="prov-logo" src="../logo/SBC_TRANSPORT.jpg" alt="SMART Transporte de Carga Pesada">
         <div>
-            <h1>Listado de proveedores homologados <?= (int)$anio ?></h1>
-            <p class="subtitulo">Control interno · Fecha: <?= e($fecha) ?> · Versión: 001</p>
+            <p class="prov-kicker">Proveedores / Suppliers</p>
+            <h1>Dashboard de homologación <?= (int)$anio ?> <span>/ Supplier approval</span></h1>
+            <p class="subtitulo">Control interno y seguimiento del proceso · Updated <?= e($fecha) ?></p>
         </div>
     </div>
-    <div class="prov-porcentaje">
-        <span>% de proveedores homologados:</span>
-        <strong><?= $porcentaje ?>%</strong>
-    </div>
+    <a class="btn-sec prov-enlace-listado" href="#listado-proveedores">Ver listado / View list</a>
 </div>
 
 <?php /* Alertas de éxito o error */ ?>
 <?php if ($ok): ?><div class="alerta ok"><?= e($ok) ?></div><?php endif; ?>
 <?php if ($err): ?><div class="alerta err"><?= e($err) ?></div><?php endif; ?>
 
-<?php /* Barra: selector de año, buscador y botón de alta */ ?>
-<div class="prov-barra">
-    <form method="GET" class="form-inline prov-anio">
-        <?php if ($buscar !== ''): ?><input type="hidden" name="q" value="<?= e($buscar) ?>"><?php endif; ?>
-        <label for="anio">Año de registro:</label>
-        <select name="anio" id="anio" class="select-celda" onchange="this.form.submit()">
+<form method="GET" class="prov-filtros" role="search">
+    <label>Año / Year
+        <select name="anio" onchange="this.form.submit()">
             <?php foreach ($anios as $a): ?>
                 <option value="<?= $a ?>"<?= $a === $anio ? ' selected' : '' ?>><?= $a ?></option>
             <?php endforeach; ?>
         </select>
-    </form>
-    <form method="GET" class="form-inline prov-anio prov-buscar" role="search">
-        <input type="hidden" name="anio" value="<?= (int)$anio ?>">
-        <input type="search" name="q" value="<?= e($buscar) ?>" maxlength="100" placeholder="Buscar por razón social, RUC o tipo" aria-label="Buscar proveedor">
-        <button type="submit" class="btn-sec">Buscar</button>
-        <?php if ($buscar !== ''): ?><a class="btn btn-sec" href="proveedores.php?anio=<?= (int)$anio ?>">Limpiar</a><?php endif; ?>
-    </form>
-    <?php if ($puedeCrear): ?>
-    <button type="button" id="btn-nuevo">+ Agregar proveedor</button>
-    <?php endif; ?>
+    </label>
+    <label>Mes / Month
+        <select name="mes">
+            <option value="">Todos / All</option>
+            <?php foreach (array_slice($MESES, 1) as $mes): ?><option value="<?= e($mes) ?>"<?= $filtroMes === $mes ? ' selected' : '' ?>><?= e($mes) ?></option><?php endforeach; ?>
+        </select>
+    </label>
+    <label>Tipo / Type
+        <select name="tipo">
+            <option value="">Todos / All</option>
+            <?php foreach ($tiposDisponibles as $tipo): ?><option value="<?= e($tipo) ?>"<?= $filtroTipo === $tipo ? ' selected' : '' ?>><?= e($tipo) ?></option><?php endforeach; ?>
+        </select>
+    </label>
+    <label>Estado / Status
+        <select name="estado">
+            <option value="">Todos / All</option>
+            <?php foreach ($STATUS as $estado): ?><option value="<?= e($estado) ?>"<?= $filtroEstado === $estado ? ' selected' : '' ?>><?= e($estado) ?></option><?php endforeach; ?>
+        </select>
+    </label>
+    <label class="prov-filtro-busqueda">Buscar / Search
+        <input type="search" name="q" value="<?= e($buscar) ?>" maxlength="100" placeholder="Razón social, RUC o tipo">
+    </label>
+    <button type="submit">Actualizar / Update</button>
+    <?php if ($hayFiltros): ?><a class="btn btn-sec" href="proveedores.php?anio=<?= (int)$anio ?>">Limpiar / Clear</a><?php endif; ?>
+</form>
+
+<?php if ($hayFiltros): ?>
+<div class="prov-filtro-activo">
+    <span>Resultados filtrados / Filtered results: <strong><?= $total ?></strong></span>
+    <a href="proveedores.php?anio=<?= (int)$anio ?>">Quitar filtros / Clear filters</a>
+</div>
+<?php endif; ?>
+
+<div class="prov-kpis">
+    <a class="prov-kpi" href="<?= e(enlaceProveedoresDashboard($anio, ['mes' => '', 'tipo' => '', 'estado' => '', 'q' => '', 'atencion' => '', 'documento' => ''])) ?>" aria-label="Mostrar todos los proveedores">
+        <span class="prov-kpi-icono">≡</span>
+        <div><small>Total de proveedores / Suppliers</small><strong><?= $total ?></strong></div>
+    </a>
+    <a class="prov-kpi prov-kpi-verde" href="<?= e(enlaceProveedoresDashboard($anio, ['estado' => 'HOMOLOGADO', 'atencion' => '', 'documento' => ''])) ?>" aria-label="Mostrar proveedores homologados">
+        <span class="prov-kpi-icono">✓</span>
+        <div><small>Homologados / Approved</small><strong><?= $homologados ?></strong></div>
+    </a>
+    <a class="prov-kpi prov-kpi-amarillo" href="<?= e(enlaceProveedoresDashboard($anio, ['estado' => 'PENDIENTE', 'atencion' => '', 'documento' => ''])) ?>" aria-label="Mostrar proveedores pendientes">
+        <span class="prov-kpi-icono">◷</span>
+        <div><small>Pendientes / Pending</small><strong><?= $pendientes ?></strong></div>
+    </a>
+    <a class="prov-kpi prov-kpi-azul" href="<?= e(enlaceProveedoresDashboard($anio, ['estado' => 'HOMOLOGADO', 'atencion' => '', 'documento' => ''])) ?>" aria-label="Mostrar proveedores incluidos en el avance">
+        <span class="prov-kpi-icono">%</span>
+        <div><small>Avance / Progress</small><strong><?= $porcentaje ?>%</strong></div>
+    </a>
+    <a class="prov-kpi prov-kpi-rojo" href="<?= e(enlaceProveedoresDashboard($anio, ['estado' => '', 'atencion' => '1', 'documento' => ''])) ?>" aria-label="Mostrar proveedores que requieren atención">
+        <span class="prov-kpi-icono">!</span>
+        <div><small>Requieren atención / Attention</small><strong><?= $incompletos ?></strong></div>
+    </a>
 </div>
 
+<div class="prov-graficos">
+    <article class="prov-panel prov-panel-estado">
+        <h2><span>◉</span> Estado de homologación / Approval status</h2>
+        <?php $pendientePorcentaje = $total ? 100 - $porcentaje : 0; ?>
+        <div class="prov-dona-wrap">
+            <div class="prov-dona<?= $total ? '' : ' sin-datos' ?>" style="--homologados: <?= $porcentaje ?>; --pendientes: <?= $pendientePorcentaje ?>">
+                <div><strong><?= $total ?></strong><span>Proveedores<br>Suppliers</span></div>
+            </div>
+            <div class="prov-leyenda">
+                <a href="<?= e(enlaceProveedoresDashboard($anio, ['estado' => 'HOMOLOGADO', 'atencion' => '', 'documento' => ''])) ?>"><i class="homologado"></i>Homologados / Approved <strong><?= $homologados ?> (<?= $porcentaje ?>%)</strong></a>
+                <a href="<?= e(enlaceProveedoresDashboard($anio, ['estado' => 'PENDIENTE', 'atencion' => '', 'documento' => ''])) ?>"><i class="pendiente"></i>Pendientes / Pending <strong><?= $pendientes ?> (<?= $pendientePorcentaje ?>%)</strong></a>
+            </div>
+        </div>
+    </article>
+    <article class="prov-panel">
+        <h2><span>▰</span> Proveedores por tipo / Suppliers by type</h2>
+        <div class="prov-barras">
+            <?php if (!$tipos): ?><p class="prov-vacio">Sin datos / No data</p><?php endif; ?>
+            <?php foreach ($tipos as $tipo => $cantidad): ?>
+                <a class="prov-barra-grafico" href="<?= e(enlaceProveedoresDashboard($anio, ['tipo' => $tipo, 'estado' => '', 'atencion' => '', 'documento' => ''])) ?>">
+                    <span><?= e($tipo ?: 'SIN TIPO / NO TYPE') ?></span>
+                    <div><i style="width: <?= (int)round($cantidad * 100 / $maxTipo) ?>%"></i></div>
+                    <strong><?= $cantidad ?></strong>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </article>
+    <article class="prov-panel">
+        <h2><span>▣</span> Cumplimiento documental / Documentation</h2>
+        <div class="prov-progreso-lista">
+            <?php foreach ($documentacion as $item): ?>
+                <a href="<?= e(enlaceProveedoresDashboard($anio, ['estado' => '', 'atencion' => '', 'documento' => $item['campo']])) ?>">
+                    <span><?= e($item['etiqueta']) ?></span>
+                    <div class="prov-progreso"><i style="width: <?= $item['porcentaje'] ?>%"></i></div>
+                    <strong><?= $item['porcentaje'] ?>%</strong>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </article>
+    <article class="prov-panel prov-panel-evolucion">
+        <h2><span>▥</span> Evolución mensual / Monthly trend</h2>
+        <div class="prov-columnas">
+            <?php foreach ($evolucion as $mes => $cantidad): ?>
+                <a class="prov-columna" href="<?= e(enlaceProveedoresDashboard($anio, ['mes' => $mes, 'estado' => '', 'atencion' => '', 'documento' => ''])) ?>" aria-label="Mostrar proveedores del mes <?= e($mes) ?>">
+                    <span><?= $cantidad ?></span>
+                    <div><i style="height: <?= $maxMes ? max(3, (int)round($cantidad * 100 / $maxMes)) : 3 ?>%"></i></div>
+                    <small><?= e($mes) ?></small>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </article>
+</div>
+
+<article class="prov-panel prov-atencion">
+    <div class="prov-atencion-cabecera">
+        <h2><span>!</span> Proveedores que requieren atención / Suppliers requiring attention</h2>
+        <strong><?= $incompletos ?> pendiente<?= $incompletos === 1 ? '' : 's' ?></strong>
+    </div>
+    <?php if (!$atencion): ?>
+        <p class="prov-vacio prov-vacio-ok">Todo completo / Everything complete</p>
+    <?php else: ?>
+        <div class="tabla-scroll">
+            <table>
+                <thead><tr><th>N°</th><th>Proveedor / Supplier</th><th>Tipo / Type</th><th>Observación / Issue</th><th>Estado / Status</th></tr></thead>
+                <tbody>
+                <?php foreach (array_slice($atencion, 0, 5) as $i => $p):
+                    $faltantes = [];
+                    if ($p['acuerdo_seguridad'] !== 'SI' && $p['acuerdo_seguridad'] !== 'NO APLICA') $faltantes[] = 'acuerdo';
+                    if ($p['ddjj'] !== 'SI' && $p['ddjj'] !== 'NO APLICA') $faltantes[] = 'DDJJ';
+                    if ($p['filtros_aplicados'] !== 'SI' && $p['filtros_aplicados'] !== 'NO APLICA') $faltantes[] = 'filtros';
+                    if ($p['registrado_sistema'] !== 'SI') $faltantes[] = 'registro';
+                    $observacion = $faltantes ? 'Falta / Missing: ' . implode(', ', $faltantes) : 'Homologación pendiente / Pending approval';
+                ?>
+                    <tr>
+                        <td><?= $i + 1 ?></td><td><?= e($p['razon_social']) ?></td><td><?= e($p['tipo']) ?></td>
+                        <td><span class="prov-observacion"><?= e($observacion) ?></span></td>
+                        <td><span class="prov-estado <?= $p['status'] === 'HOMOLOGADO' ? 'ok' : '' ?>"><?= e($p['status']) ?></span></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($incompletos > 5): ?><a class="prov-ver-todos" href="<?= e(enlaceProveedoresDashboard($anio, ['estado' => '', 'atencion' => '1', 'documento' => ''])) ?>">Ver todos / View all (<?= $incompletos ?>)</a><?php endif; ?>
+    <?php endif; ?>
+</article>
+</section>
+
 <?php /* Tabla de proveedores: encabezados, mensaje de vacío y una fila por proveedor */ ?>
-<div class="card">
+<div id="listado-proveedores" class="card prov-listado">
+<div class="prov-listado-cabecera">
+    <div><p class="prov-kicker">Gestión / Management</p><h2>Listado de proveedores / Supplier list</h2></div>
+    <?php if ($puedeCrear): ?><button type="button" id="btn-nuevo">+ Agregar proveedor / Add supplier</button><?php endif; ?>
+</div>
 <div class="tabla-scroll tabla-scroll-proveedores" id="scroll-tabla" role="region" aria-label="Listado de proveedores" tabindex="0">
     <table class="tabla-prov">
         <tr>
