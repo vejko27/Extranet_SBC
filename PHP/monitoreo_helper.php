@@ -102,13 +102,13 @@ function monitoreoConexionEstaAbierta(mysqli $conexion, int $conexionId, int $us
     );
     if (!$stmt) {
         error_log('Extranet_SBC: no se pudo preparar la validación de conexión: ' . $conexion->error);
-        return true;
+        return false;
     }
     $stmt->bind_param('ii', $conexionId, $usuarioId);
     if (!$stmt->execute()) {
         error_log('Extranet_SBC: no se pudo validar la conexión: ' . $stmt->error);
         $stmt->close();
-        return true;
+        return false;
     }
     $abierta = (bool)$stmt->get_result()->fetch_assoc();
     $stmt->close();
