@@ -6,3 +6,4 @@ error_log
 !/Documentos_Personal/.htaccess
 /Formatos_Procedimientos_Internos/*
 !/Formatos_Procedimientos_Internos/.htaccess
+/Documentacion_de_Proyecto/Referencia_de_BD/
