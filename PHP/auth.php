@@ -38,11 +38,21 @@ if (isset($_SESSION['id_usuario'])) {
         $_SESSION['usuario'] = (string)$uAuth['usuario'];
         require_once __DIR__ . '/monitoreo_helper.php';
         if (!empty($_SESSION['id_conexion'])) {
-            monitoreoActualizarActividad(
+            if (!monitoreoConexionEstaAbierta(
                 $conexion,
                 (int)$_SESSION['id_conexion'],
                 (int)$_SESSION['id_usuario']
-            );
+            )) {
+                session_unset();
+                session_destroy();
+                session_start();
+            } else {
+                monitoreoActualizarActividad(
+                    $conexion,
+                    (int)$_SESSION['id_conexion'],
+                    (int)$_SESSION['id_usuario']
+                );
+            }
         } else {
             $conexionId = monitoreoRegistrarConexion(
                 $conexion,

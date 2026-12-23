@@ -92,6 +92,29 @@ function monitoreoActualizarActividad(mysqli $conexion, int $conexionId, int $us
     $stmt->close();
 }
 
+function monitoreoConexionEstaAbierta(mysqli $conexion, int $conexionId, int $usuarioId): bool
+{
+    $stmt = $conexion->prepare(
+        'SELECT 1
+         FROM usuario_conexiones
+         WHERE id = ? AND usuario_id = ? AND desconectado_en IS NULL
+         LIMIT 1'
+    );
+    if (!$stmt) {
+        error_log('Extranet_SBC: no se pudo preparar la validación de conexión: ' . $conexion->error);
+        return true;
+    }
+    $stmt->bind_param('ii', $conexionId, $usuarioId);
+    if (!$stmt->execute()) {
+        error_log('Extranet_SBC: no se pudo validar la conexión: ' . $stmt->error);
+        $stmt->close();
+        return true;
+    }
+    $abierta = (bool)$stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $abierta;
+}
+
 function monitoreoCerrarConexion(mysqli $conexion, int $conexionId, int $usuarioId): void
 {
     $stmt = $conexion->prepare(
