@@ -592,23 +592,33 @@ require __DIR__ . '/layout_inicio.php';
             <?php celdaSelect('Status', 'status', $STATUS, $p, $puedeEditar); ?>
             <?php celdaSelect('Registrado en el sistema', 'registrado_sistema', $SINO, $p, $puedeEditar); ?>
             <td data-label="Acciones" class="celda-acciones">
-                <button type="button" class="btn-sec btn-ver-proveedor" data-p="<?= e(json_encode($p, JSON_UNESCAPED_UNICODE)) ?>" aria-label="Ver proveedor <?= e($p['razon_social']) ?>" title="Ver proveedor">
+                <div class="prov-acciones">
+                <button type="button" class="prov-accion prov-accion-ver btn-ver-proveedor" data-p="<?= e(json_encode($p, JSON_UNESCAPED_UNICODE)) ?>" aria-label="Ver proveedor <?= e($p['razon_social']) ?>" title="Ver / View">
                     <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
                     </svg>
                 </button>
                 <?php if ($puedeEditar): ?>
-                <button type="button" class="btn-sec btn-editar" data-p="<?= e(json_encode($p, JSON_UNESCAPED_UNICODE)) ?>">Editar</button>
+                <button type="button" class="prov-accion prov-accion-editar btn-editar" data-p="<?= e(json_encode($p, JSON_UNESCAPED_UNICODE)) ?>" aria-label="Editar proveedor <?= e($p['razon_social']) ?>" title="Editar / Edit">
+                    <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none">
+                        <path d="m14.7 5.3 4 4M4 20l4.2-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
                 <?php endif; ?>
                 <?php if ($puedeEliminar): ?>
-                <form method="POST" class="form-inline" onsubmit="return confirm('¿Eliminar este proveedor?');">
+                <form method="POST" class="prov-accion-form form-inline" onsubmit="return confirm('¿Eliminar este proveedor?');">
                     <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
                     <input type="hidden" name="accion" value="eliminar">
                     <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
-                    <button type="submit" class="btn-peligro">Eliminar</button>
+                    <button type="submit" class="prov-accion prov-accion-eliminar" aria-label="Eliminar proveedor <?= e($p['razon_social']) ?>" title="Eliminar / Delete">
+                        <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none">
+                            <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
                 </form>
                 <?php endif; ?>
+                </div>
             </td>
         </tr>
         <?php endforeach; ?>
