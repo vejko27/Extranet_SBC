@@ -435,8 +435,8 @@ tr:hover td { background: #f8fafc; }
 .prov-accion:hover { transform: translateY(-2px); box-shadow: 0 5px 12px rgba(15, 23, 42, .16); }
 .prov-accion-ver { border-color: #bae6fd; background: #e0f2fe; color: #0369a1; }
 .prov-accion-ver:hover { background: #bae6fd; color: #075985; }
-.prov-accion-editar { border-color: #bfdbfe; background: #2563eb; color: #fff; }
-.prov-accion-editar:hover { background: #1d4ed8; }
+.prov-accion-editar { border-color: #67c9d8; background: #006d88; color: #fff; }
+.prov-accion-editar:hover { border-color: #4bb9cb; background: #00566c; }
 .prov-accion-eliminar { border-color: #fecaca; background: #ef4444; color: #fff; }
 .prov-accion-eliminar:hover { background: #dc2626; }
 .prov-accion::after { content: attr(title); position: absolute; z-index: 30; left: 50%; bottom: calc(100% + 7px); padding: 5px 7px; border-radius: 5px; background: #0f172a; color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(-50%, 4px); transition: .15s ease; }
