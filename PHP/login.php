@@ -2,6 +2,7 @@
 // Valida las credenciales enviadas desde index.php e inicia la sesión del usuario.
 require __DIR__ . '/sesion.php';
 require 'bd_conexion.php';
+require_once __DIR__ . '/monitoreo_helper.php';
 
 // Solo se acepta POST; cualquier otro acceso vuelve al inicio
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -43,7 +44,17 @@ if ($resultado->num_rows > 0) {
         $_SESSION['id_usuario'] = $user['id'];
         $_SESSION['rol_id'] = $user['rol_id'];
         $_SESSION['nombre'] = $user['nombre'];
+        $_SESSION['usuario'] = $user['usuario'];
         $_SESSION['ultima_actividad'] = time();
+        $conexionId = monitoreoRegistrarConexion(
+            $conexion,
+            (int)$user['id'],
+            (string)$user['nombre'],
+            (string)$user['usuario']
+        );
+        if ($conexionId !== null) {
+            $_SESSION['id_conexion'] = $conexionId;
+        }
 
         header('Location: dashboard.php');
         exit;

@@ -20,11 +20,13 @@ $veMuebles = puede('Muebles', 'ver');
 $veEquiposComputo = puede('Equipos de Cómputo', 'ver');
 $veEquiposDiversos = puede('Equipos Diversos', 'ver');
 $veMonitores = puede('Monitores', 'ver');
+$veMonitoreo = puede('Monitoreo', 'ver');
 $veFlota = $veTractos || $veCarretas;
 $flotaActiva = in_array($paginaActiva, ['flota_inicio', 'tractos', 'carretas', 'lavados', 'mantenimiento_tractos', 'programacion_flota'], true);
 $activosActivo = in_array($paginaActiva, ['activos_muebles', 'activos_computo', 'activos_diversos', 'activos_monitores'], true);
 $rrhhActivo = in_array($paginaActiva, ['rrhh', 'rrhh_contratos', 'rrhh_documentos_vencidos', 'rrhh_boletas'], true);
 $sueldoActivo = in_array($paginaActiva, ['sueldo', 'sueldo_mantenimiento'], true);
+$sistemasActivo = $paginaActiva === 'monitoreo';
 // Lista de manuales y manual activo (solo en la página de manuales)
 $listarFormatos = false;
 $manuales = require __DIR__ . '/manuales_lista.php';
@@ -104,6 +106,27 @@ $formatoActivo = $paginaActiva === 'formatos_procedimientos' && isset($_GET['m']
                     }
                     var g = null; try { g = localStorage.getItem('menuSueldo'); } catch (e) {}
                     set(g !== '0' || <?= $sueldoActivo ? 'true' : 'false' ?>);
+                    b.addEventListener('click', function () { set(b.getAttribute('aria-expanded') !== 'true'); });
+                })();
+                </script>
+            <?php endif; ?>
+            <?php if ($veMonitoreo): ?>
+                <button type="button" class="grupo-titulo grupo-toggle<?= $sistemasActivo ? ' activo' : '' ?>" id="toggle-sistemas" data-short="SI" title="Sistemas / Systems" aria-expanded="true" aria-controls="submenu-sistemas">
+                    <span class="grupo-nombre">Sistemas / Systems</span><span class="flecha" aria-hidden="true">▾</span>
+                </button>
+                <div class="submenu" id="submenu-sistemas">
+                    <a href="monitoreo.php" class="sub<?= $paginaActiva === 'monitoreo' ? ' activo' : '' ?>">Monitoreo / Monitoring</a>
+                </div>
+                <script>
+                (function () {
+                    var b = document.getElementById('toggle-sistemas'), s = document.getElementById('submenu-sistemas');
+                    function set(abierto) {
+                        b.setAttribute('aria-expanded', abierto);
+                        s.hidden = !abierto;
+                        try { localStorage.setItem('menuSistemas', abierto ? '1' : '0'); } catch (e) {}
+                    }
+                    var g = null; try { g = localStorage.getItem('menuSistemas'); } catch (e) {}
+                    set(g !== '0' || <?= $sistemasActivo ? 'true' : 'false' ?>);
                     b.addEventListener('click', function () { set(b.getAttribute('aria-expanded') !== 'true'); });
                 })();
                 </script>

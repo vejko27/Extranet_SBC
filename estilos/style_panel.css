@@ -39,7 +39,8 @@ body { background: #f4f6f9; color: #0f172a; min-height: 100vh; }
 .sidebar .grupo-titulo { padding: 14px 14px 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: #5fd0ec; }
 .sidebar #toggle-manuales,
 .sidebar #toggle-formatos,
-.sidebar #toggle-recursos-humanos { font-size: 16px; text-transform: none; }
+.sidebar #toggle-recursos-humanos,
+.sidebar #toggle-sistemas { font-size: 16px; text-transform: none; }
 .sidebar #toggle-recursos-humanos.activo { background: #006d88; color: #fff; }
 .sidebar .grupo-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; cursor: pointer; font-family: inherit; text-align: left; }
 .sidebar .grupo-toggle:hover { color: #fff; }
@@ -185,6 +186,20 @@ tr:hover td { background: #f8fafc; }
 .sueldo-tabla { min-width: 1800px; }
 .sueldo-tabla th, .sueldo-tabla td { white-space: nowrap; }
 .sueldo-tabla td:nth-child(2), .sueldo-tabla td:nth-child(3), .sueldo-tabla td:nth-child(4) { white-space: normal; min-width: 140px; }
+.texto-bilingue { color: #64748b; font-size: .72em; font-weight: 500; }
+.monitoreo-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.monitoreo-indicador { display: flex; flex-direction: column; margin-bottom: 0; text-align: center; }
+.monitoreo-indicador strong { color: #006d88; font-size: 30px; }
+.monitoreo-indicador span { margin-top: 4px; color: #64748b; font-size: 14px; }
+.monitoreo-cabecera-tabla { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.monitoreo-cabecera-tabla h2, .monitoreo-cabecera-tabla .subtitulo { margin-bottom: 4px; }
+.monitoreo-tabla { min-width: 1050px; }
+.monitoreo-tabla code { color: #0f172a; font-size: 13px; }
+.monitoreo-estado { display: inline-block; padding: 5px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.monitoreo-estado.conectado { background: #dcfce7; color: #166534; }
+.monitoreo-estado.inactivo { background: #fef3c7; color: #92400e; }
+.monitoreo-estado.cerrado { background: #e2e8f0; color: #475569; }
+.monitoreo-vacio { padding: 28px; color: #64748b; text-align: center; }
 @media (min-width: 801px) {
     .sueldo-tabla-wrap { max-height: 70vh; overflow: auto; }
     .sueldo-tabla thead th { position: sticky; top: 0; z-index: 1; background: #006d88; color: #fff; }

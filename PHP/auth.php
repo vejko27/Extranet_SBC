@@ -5,6 +5,11 @@ require_once __DIR__ . '/sesion.php';
 
 // Expira la sesión tras 2 horas sin actividad
 if (isset($_SESSION['id_usuario']) && time() - ($_SESSION['ultima_actividad'] ?? 0) > 7200) {
+    require_once __DIR__ . '/bd_conexion.php';
+    require_once __DIR__ . '/monitoreo_helper.php';
+    if (!empty($_SESSION['id_conexion'])) {
+        monitoreoCerrarConexion($conexion, (int)$_SESSION['id_conexion'], (int)$_SESSION['id_usuario']);
+    }
     session_unset();
     session_destroy();
     session_start();
@@ -14,17 +19,41 @@ $_SESSION['ultima_actividad'] = time();
 if (isset($_SESSION['id_usuario'])) {
     // Revalida estado y rol contra la BD en cada petición
     require_once __DIR__ . '/bd_conexion.php';
-    $stAuth = $conexion->prepare("SELECT rol_id, estado FROM usuarios WHERE id = ?");
+    $stAuth = $conexion->prepare("SELECT rol_id, estado, nombre, usuario FROM usuarios WHERE id = ?");
     $stAuth->bind_param('i', $_SESSION['id_usuario']);
     $stAuth->execute();
     $uAuth = $stAuth->get_result()->fetch_assoc();
     $stAuth->close();
     if (!$uAuth || $uAuth['estado'] !== 'activo') {
+        require_once __DIR__ . '/monitoreo_helper.php';
+        if (!empty($_SESSION['id_conexion'])) {
+            monitoreoCerrarConexion($conexion, (int)$_SESSION['id_conexion'], (int)$_SESSION['id_usuario']);
+        }
         session_unset();
         session_destroy();
         session_start();
     } else {
         $_SESSION['rol_id'] = (int)$uAuth['rol_id'];
+        $_SESSION['nombre'] = (string)$uAuth['nombre'];
+        $_SESSION['usuario'] = (string)$uAuth['usuario'];
+        require_once __DIR__ . '/monitoreo_helper.php';
+        if (!empty($_SESSION['id_conexion'])) {
+            monitoreoActualizarActividad(
+                $conexion,
+                (int)$_SESSION['id_conexion'],
+                (int)$_SESSION['id_usuario']
+            );
+        } else {
+            $conexionId = monitoreoRegistrarConexion(
+                $conexion,
+                (int)$_SESSION['id_usuario'],
+                (string)($_SESSION['nombre'] ?? ''),
+                (string)($_SESSION['usuario'] ?? '')
+            );
+            if ($conexionId !== null) {
+                $_SESSION['id_conexion'] = $conexionId;
+            }
+        }
     }
 }
 
