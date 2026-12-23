@@ -200,6 +200,18 @@ tr:hover td { background: #f8fafc; }
 .monitoreo-estado.inactivo { background: #fef3c7; color: #92400e; }
 .monitoreo-estado.cerrado { background: #e2e8f0; color: #475569; }
 .monitoreo-vacio { padding: 28px; color: #64748b; text-align: center; }
+.historial-ingresos { scroll-margin-top: 24px; }
+.historial-ingresos > h2 { margin-bottom: 8px; }
+.historial-ingresos > .subtitulo { margin-bottom: 18px; }
+.monitoreo-filtro { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
+.monitoreo-filtro .form-grupo { flex: 1 1 320px; margin-bottom: 0; }
+.monitoreo-filtro select { width: 100%; }
+.historial-ingresos-tabla { min-width: 620px; table-layout: fixed; }
+.historial-ingresos-tabla th { background: #006d88; color: #fff; }
+.historial-ingresos-tabla th:last-child, .historial-ingresos-tabla td:last-child { width: 230px; }
+.historial-ingresos-tabla td { color: #475569; }
+.historial-ingresos-tabla tbody tr:nth-child(even) td { background: #f8fafc; }
+.monitoreo-limite { margin-top: 12px; color: #64748b; font-size: 13px; text-align: right; }
 @media (min-width: 801px) {
     .sueldo-tabla-wrap { max-height: 70vh; overflow: auto; }
     .sueldo-tabla thead th { position: sticky; top: 0; z-index: 1; background: #006d88; color: #fff; }

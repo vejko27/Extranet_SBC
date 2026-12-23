@@ -55,6 +55,50 @@ if (!$conteo) {
 }
 $conectadosAhora = (int)$conteo->fetch_assoc()['total'];
 
+$usuarioHistorial = 0;
+if (isset($_GET['usuario_historial'])) {
+    if (!is_string($_GET['usuario_historial']) || !preg_match('/^(?:0|[1-9]\d{0,9})$/D', $_GET['usuario_historial'])) {
+        http_response_code(400);
+        exit('El filtro de usuario no es válido. / The user filter is invalid.');
+    }
+    $usuarioHistorial = (int)$_GET['usuario_historial'];
+}
+$resultadoUsuariosHistorial = $conexion->query(
+    "SELECT usuario_id, MAX(nombre_usuario) AS nombre_usuario, MAX(usuario) AS usuario, COUNT(*) AS ingresos
+     FROM usuario_conexiones
+     WHERE usuario_id > 0
+     GROUP BY usuario_id
+     ORDER BY nombre_usuario, usuario"
+);
+if (!$resultadoUsuariosHistorial) {
+    error_log('Extranet_SBC: no se pudieron consultar los usuarios del historial: ' . $conexion->error);
+    http_response_code(500);
+    exit('No se pudieron consultar los usuarios. / Users could not be loaded.');
+}
+$usuariosHistorial = $resultadoUsuariosHistorial->fetch_all(MYSQLI_ASSOC);
+$sqlHistorial = "SELECT id, usuario_id, nombre_usuario, usuario, conectado_en
+                 FROM usuario_conexiones";
+if ($usuarioHistorial > 0) {
+    $sqlHistorial .= ' WHERE usuario_id = ?';
+}
+$sqlHistorial .= ' ORDER BY conectado_en DESC, id DESC LIMIT 500';
+$consultaHistorial = $conexion->prepare($sqlHistorial);
+if (!$consultaHistorial) {
+    error_log('Extranet_SBC: no se pudo preparar el historial de ingresos: ' . $conexion->error);
+    http_response_code(500);
+    exit('No se pudo preparar el historial. / The history could not be prepared.');
+}
+if ($usuarioHistorial > 0) {
+    $consultaHistorial->bind_param('i', $usuarioHistorial);
+}
+if (!$consultaHistorial->execute()) {
+    error_log('Extranet_SBC: no se pudo consultar el historial de ingresos: ' . $consultaHistorial->error);
+    http_response_code(500);
+    exit('No se pudo consultar el historial. / The history could not be loaded.');
+}
+$historial = $consultaHistorial->get_result()->fetch_all(MYSQLI_ASSOC);
+$consultaHistorial->close();
+
 require __DIR__ . '/layout_inicio.php';
 ?>
 <div class="cabecera-marca">
@@ -78,6 +122,50 @@ require __DIR__ . '/layout_inicio.php';
         <strong>2 h</strong>
         <span>Tiempo de inactividad / Inactivity timeout</span>
     </div>
+</div>
+
+<div class="card historial-ingresos" id="historial-ingresos">
+    <h2>Historial de ingresos / Login history</h2>
+    <p class="subtitulo">Ingresos correctos registrados desde la instalación. Hora de Perú. / Successful logins recorded since installation. Peru time.</p>
+    <form method="get" action="monitoreo.php#historial-ingresos" class="monitoreo-filtro">
+        <div class="form-grupo">
+            <label for="usuario-historial">Usuario / User</label>
+            <select id="usuario-historial" name="usuario_historial">
+                <option value="0">Todos los usuarios / All users</option>
+                <?php foreach ($usuariosHistorial as $usuario): ?>
+                    <option value="<?= (int)$usuario['usuario_id'] ?>"<?= $usuarioHistorial === (int)$usuario['usuario_id'] ? ' selected' : '' ?>>
+                        <?= monitoreoEscapar($usuario['nombre_usuario'] . ' (' . $usuario['usuario'] . ')') ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <button type="submit">Consultar / Search</button>
+    </form>
+    <div class="tabla-wrap">
+        <table class="historial-ingresos-tabla">
+            <thead>
+                <tr>
+                    <th>Usuario / User</th>
+                    <th>Fecha y hora de ingreso / Login date and time</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php if (!$historial): ?>
+                <tr><td colspan="2" class="monitoreo-vacio">No hay ingresos para el filtro seleccionado. / No logins match the selected filter.</td></tr>
+            <?php else: ?>
+                <?php foreach ($historial as $ingreso): ?>
+                    <tr>
+                        <td data-label="Usuario / User"><?= monitoreoEscapar($ingreso['nombre_usuario'] . ' (' . $ingreso['usuario'] . ')') ?></td>
+                        <td data-label="Fecha y hora de ingreso / Login date and time"><?= monitoreoFecha($ingreso['conectado_en']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php if (count($historial) === 500): ?>
+        <p class="monitoreo-limite">Se muestran los 500 ingresos más recientes. / Showing the 500 most recent logins.</p>
+    <?php endif; ?>
 </div>
 
 <div class="card">
